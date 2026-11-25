@@ -1,0 +1,5 @@
+.git
+.env*
+**/*.db*
+**/.idea
+**/__pycache__

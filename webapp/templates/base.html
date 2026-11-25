@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Staff workspace{% endblock %} · Wardbook</title><link rel="stylesheet" href="{{ url_for('static',filename='ward.css') }}"><script defer src="{{ url_for('static',filename='ward.js') }}"></script></head>
+<body>{% macro brand() %}<span class="brand"><i aria-hidden="true">✚</i> Wardbook</span>{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro notices() %}{% for cat,msg in get_flashed_messages(with_categories=true) %}<p class="notice {{ cat }}" role="status">{{ msg }}</p>{% endfor %}{% endmacro %}
+{% block content %}{% endblock %}</body></html>

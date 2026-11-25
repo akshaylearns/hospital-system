@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Staff sign in{% endblock %}{% block content %}
+<main class="login"><div class="cover">{{ brand() }}
+<div class="cover-title"><span class="eyebrow">Hospital management system</span><h1>The ward<br><em>register.</em></h1></div>
+<div class="plan" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="cover-foot">WARD OPERATIONS <span>STAFF EDITION</span></div></div>
+<section class="entry"><div class="login-panel"><span class="eyebrow">Staff access</span><h2>Sign in</h2><p>Open your hospital workspace.</p>
+<nav class="tabs" aria-label="Staff role">{% for r in ['admin','doctor'] %}<a {% if r == role %}aria-current="page"{% endif %} href="{{ url_for('login',role=r) }}">{{ 'Administrator' if r=='admin' else 'Doctor' }}</a>{% endfor %}</nav>
+{{ notices() }}<form method="post">{{ csrf() }}<label>Username<input name="username" autocomplete="username" required autofocus></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in as {{ role }} <span>→</span></button></form></div></section></main>
+{% endblock %}
