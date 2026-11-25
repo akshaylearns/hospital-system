@@ -1,4 +1,4 @@
-"""Exercise the running Compose app using disposable fictional records."""
+"""Exercise the local Flask app using disposable fictional records."""
 import os
 import secrets
 import unittest

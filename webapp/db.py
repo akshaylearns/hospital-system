@@ -2,7 +2,12 @@ import os
 import re
 from contextlib import contextmanager
 
+from pathlib import Path
+
 import mysql.connector
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
 @contextmanager

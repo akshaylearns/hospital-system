@@ -6,14 +6,40 @@ Wardbook is a hospital management system built with Flask and MySQL. An administ
 
 ## Run locally
 
-Install Docker Desktop with the Linux container engine (or Docker Engine with Compose). From the repository root, run the following commands. The first command needs Python 3 and runs once per installation.
+Use Python 3.12 and Docker Desktop with Linux containers. Run the following commands in PowerShell from the repository root.
 
-```sh
-python configure.py
-docker compose up --build -d
+### 1. Set up Python and local credentials
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { python configure.py }
 ```
 
-Open [Wardbook](http://localhost:8000). Select **Administrator** and sign in with the generated `ADMIN_USERNAME` and `ADMIN_PASSWORD` in your local `.env`. Alternatively, copy `.env.example` to `.env` and fill in unique random secrets manually. Use 12 to 128 characters for the administrator password. The bootstrap settings create the first account on an empty database.
+The setup script creates a private `.env` file with generated passwords. Keep this file between runs.
+
+### 2. Create the MySQL server once
+
+```powershell
+# Pass the database credentials from .env to Docker.
+Get-Content .env | Where-Object { $_ -match '^MYSQL_(USER|DATABASE|PASSWORD|ROOT_PASSWORD)=' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+}
+docker run --name hospital-mysql -p 127.0.0.1:13306:3306 -v hospital_hospital_data:/var/lib/mysql -e MYSQL_DATABASE -e MYSQL_USER -e MYSQL_PASSWORD -e MYSQL_ROOT_PASSWORD -d mysql:8.4
+docker logs -f hospital-mysql
+```
+
+Wait for the MySQL server to report **ready for connections** on port **3306**, then press Ctrl+C to leave the log viewer. On a new volume the MySQL image creates the `hospital` database and grants `ward` access to it. On an existing volume it uses the saved accounts and records. The host port is **13306** so the Mark Management System can use **3306** at the same time.
+
+### 3. Start the website on your computer
+
+```powershell
+.\.venv\Scripts\python.exe webapp/init_db.py
+.\.venv\Scripts\python.exe -m flask --app webapp/app run --port 8000
+```
+
+Open [Wardbook](http://localhost:8000) and sign in as **Administrator** using `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`. Initialization creates the tables and first administrator. On subsequent sessions, run `docker start hospital-mysql`, wait for MySQL to be ready, and launch Flask with the last command above.
 
 ## Try the workflow
 
@@ -36,23 +62,17 @@ erDiagram
 
 The database has three tables. A single users table gives every staff account a unique username. A patient belongs to one doctor. Booking looks up that assignment on the server. MySQL enforces unique booked slots for each doctor and patient, including concurrent requests. Cancelled and completed appointments retain their original times. Discharge updates the patient and cancels open bookings in one transaction.
 
-The Flask app runs under Gunicorn in one container. MySQL 8.4 runs in a second container on the internal Compose network. A named volume persists records across restarts. The dashboard uses the hospital's local time, configured by `HOSPITAL_TIMEZONE` (default `Asia/Kolkata`). Passwords are hashed and forms use session-bound CSRF tokens.
+Your browser sends requests to Flask on `localhost:8000`. Flask reads the MySQL settings from `.env` and connects to `127.0.0.1:13306` as `ward`. Docker forwards that connection to MySQL on port `3306` inside the container. The named volume stores the database between runs.
 
-## Local operation
-
-- Check service status with `docker compose ps`. Inspect startup errors with `docker compose logs web` or `docker compose logs db`.
-- Stop with `docker compose down`. Start again with `docker compose up -d`. Keep the volume to retain records.
-- Use synthetic records for portfolio demonstrations. The MySQL installation starts fresh. The original prototype's SQLite database and local credentials are excluded from Git and Docker builds.
+To stop the project, press Ctrl+C in the Flask terminal and run `docker stop hospital-mysql`.
 
 The schema is in [webapp/schema.sql](webapp/schema.sql). The repository description, topics and LinkedIn draft are in [PORTFOLIO.md](PORTFOLIO.md).
 
-
 ## Test the main workflow
 
-With the stack running, execute the integration test from PowerShell.
+With MySQL running and the tables initialized, run the integration test from the repository root. It creates temporary fictional accounts and checks booking, discharge and access permissions.
 
 ```powershell
-Get-Content -Raw tests/workflow.py | docker compose exec -T web python -
+$env:PYTHONPATH = 'webapp'
+.\.venv\Scripts\python.exe tests/workflow.py
 ```
-
-On macOS or Linux, run `docker compose exec -T web python - < tests/workflow.py`. The test uses short-lived fictional accounts and the real MySQL service.

@@ -2,9 +2,9 @@
 
 **Suggested repository name** `wardbook-hospital-management`
 
-**About** A Flask and MySQL hospital management system with role-based staff access, conflict-checked appointment booking and patient discharge history. Runs locally with Docker Compose.
+**About** A Flask and MySQL hospital management system with role-based staff access, conflict-checked appointment booking and patient discharge history. Flask runs locally and Docker hosts MySQL.
 
-**Topics** `flask` `mysql` `docker-compose` `python` `hospital-management-system` `database-design`
+**Topics** `flask` `mysql` `docker` `python` `hospital-management-system` `database-design`
 
 # LinkedIn draft
 
@@ -16,7 +16,7 @@ I redesigned the project as Wardbook. Discharge now records the date and cancels
 
 Like my Mark Management System, this was a way for me to learn database and system design by building something small enough to understand end to end. The part I learned the most from was deciding which rules belong in the database and which depend on the person signed in.
 
-Built with Python, Flask, MySQL and Docker Compose.
+Built with Python, Flask, MySQL and Docker.
 
 GitHub: [paste your repository URL here]
 
