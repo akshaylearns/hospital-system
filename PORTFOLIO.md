@@ -18,6 +18,6 @@ Like my Mark Management System, this was a way for me to learn database and syst
 
 Built with Python, Flask, MySQL and Docker.
 
-GitHub: [paste your repository URL here]
+GitHub: https://github.com/akshaylearns/hospital-system
 
 #DatabaseDesign #Python #MySQL
