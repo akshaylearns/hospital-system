@@ -6,15 +6,40 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from mysql.connector import IntegrityError
-from werkzeug.security import check_password_hash, generate_password_hash
+from contextlib import contextmanager
 
-from db import credentials, database
+from pathlib import Path
+
+import mysql.connector
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+
+@contextmanager
+def database():
+    """Open a MySQL cursor and commit the operation if it succeeds."""
+    connection = mysql.connector.connect(
+        host=os.getenv("MYSQL_HOST", "localhost"),
+        port=int(os.getenv("MYSQL_PORT", "3306")),
+        user=os.environ["MYSQL_USER"],
+        password=os.environ["MYSQL_PASSWORD"],
+        database=os.environ["MYSQL_DATABASE"],
+    )
+    try:
+        with connection.cursor(dictionary=True, buffered=True) as cursor:
+            yield cursor
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 app = Flask(__name__)
 app.config.update(SECRET_KEY=os.environ["SECRET_KEY"], SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_HTTPONLY=True, PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
 zone = ZoneInfo(os.getenv("HOSPITAL_TIMEZONE", "Asia/Kolkata"))
-dummy_hash = generate_password_hash(secrets.token_hex(16))
 
 
 def now():
@@ -46,12 +71,10 @@ def login(role):
         return redirect(url_for("workspace"))
     if request.method == "POST":
         with database() as db:
-            db.execute("SELECT * FROM users WHERE username=%s AND role=%s",
-                       (request.form.get("username", "").strip(), role))
+            db.execute("SELECT id FROM users WHERE username=%s AND BINARY password=%s AND role=%s",
+                       (request.form.get("username", "").strip(), request.form.get("password", ""), role))
             user = db.fetchone()
-        valid = check_password_hash(user["password_hash"] if user else dummy_hash,
-                                    request.form.get("password", ""))
-        if user and valid:
+        if user:
             session.clear()
             session.permanent = True
             session["uid"] = user["id"]
@@ -130,10 +153,11 @@ def change(action):
         with database() as db:
             if action == "add-doctor":
                 username, password = field("username"), request.form.get("password", "")
-                credentials(username, password)
-                db.execute("INSERT INTO users (role,name,specialty,username,password_hash) "
+                if len(username) > 60 or not 1 <= len(password) <= 128:
+                    raise ValueError("Enter a username up to 60 characters and a password up to 128 characters.")
+                db.execute("INSERT INTO users (role,name,specialty,username,password) "
                            "VALUES ('doctor',%s,%s,%s,%s)",
-                           (field("name"), field("specialty"), username, generate_password_hash(password)))
+                           (field("name"), field("specialty"), username, password))
             elif action == "delete-doctor":
                 db.execute("DELETE FROM users WHERE id=%s AND role='doctor'", (number("doctor_id"),))
                 if not db.rowcount:

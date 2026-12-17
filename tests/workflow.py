@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from app import app
 
 
-class WardWorkflow(unittest.TestCase):
+class HospitalWorkflow(unittest.TestCase):
     def setUp(self):
         self.admin = app.test_client()
         self.doctor = app.test_client()
@@ -22,10 +22,10 @@ class WardWorkflow(unittest.TestCase):
         path = f"/login/{role}"
         client.get(path)
         response = self.post(client, path, username=username, password=password)
-        self.assertIn(b"Ward overview", response.data)
+        self.assertIn(b"Hospital overview", response.data)
 
     def test_register(self):
-        from db import database
+        from app import database
         def lookup(sql, value):
             with database() as db:
                 db.execute(sql, (value,))
